@@ -35,6 +35,11 @@ exponentially, and at late times only the growing mode survives.
 - `deriv_hubbleConstant_of_friedmannSolution`: `Ḣ = -4 π G (ρ + p / c²) + k c² / a²`.
 - `growthEquation_hubbleConstant`: with dust and a cosmological constant, the Hubble parameter
   `H` solves the growth equation; in the matter era it is the decaying mode.
+- `growthEquation_mul_of_deriv_eq`: reduction of order, a second solution `δ u` with
+  `u̇ = 1 / (a² δ²)`.
+- `growthEquation_hubbleConstant_mul`: with dust and a cosmological constant, `H u` with
+  `u̇ = 1 / (a H)²` solves the growth equation; with `u = ∫ dt / (a H)²` from the Big Bang it is the
+  growing mode.
 - `MeszarosEquation`, `meszarosEquation_growingMode`: in a universe of matter and radiation, the
   matter density contrast as a function of `y = a / a_eq` has the growing mode `δ ∝ 1 + 3y/2`.
 
@@ -44,6 +49,7 @@ exponentially, and at late times only the growing mode survives.
 - B. Growth in the Einstein-de Sitter universe
 - C. Growth through matter-radiation equality: the Mészáros equation
 - D. The decaying mode with dust and a cosmological constant
+- E. The growing mode by reduction of order
 
 ## iv. References
 
@@ -51,6 +57,10 @@ exponentially, and at late times only the growing mode survives.
   https://davidtong.org/pdfs/teaching/cosmology/cosmo3.pdf#page=14 [ref: tong_cosmology]
 * P. Mészáros, The behaviour of point masses in an expanding cosmological substratum,
   Astronomy and Astrophysics 37 (1974) 225. [ref: meszaros_1974]
+* D. J. Heath, The growth of density perturbations in zero pressure Friedmann-Lemaître
+  universes, Monthly Notices of the Royal Astronomical Society 179 (1977) 351,
+  https://doi.org/10.1093/mnras/179.3.351, free at
+  https://ui.adsabs.harvard.edu/abs/1977MNRAS.179..351H [ref: heath_1977]
 
 -/
 
@@ -224,6 +234,96 @@ lemma growthEquation_hubbleConstant {U : FLRW} {F : CosmicFluid} {Λ G : ℝ} {c
   unfold hubbleConstant
   field_simp
   ring
+
+/-!
+
+## E. The growing mode by reduction of order
+
+Given one solution `δ₁` of the linear growth equation, a second one is `δ₁ u`, where
+`u̇ = 1 / (a² δ₁²)`. With dust and a cosmological constant, taking `δ₁ = H` from section D gives
+`D = H u` with `u̇ = 1 / (a H)²`. Since `u` is fixed only up to a constant, `D` is fixed only up to
+adding a multiple of `H`; taking `u = ∫ dt / (a H)²` from the Big Bang gives the growing mode,
+the standard closed form of Heath for the linear growth of structure in these universes.
+
+-/
+
+/-- Reduction of order for the linear growth equation: on an open set `S` of times on which `a`
+  and the solution `δ` are nonzero, if `u̇ = 1 / (a² δ²)` then `δ u` solves the growth equation
+  at any time `t ∈ S` at which `δ` does. -/
+lemma growthEquation_mul_of_deriv_eq {a δ ρ u : Time → ℝ} {G : ℝ} {S : Set Time}
+    (hS : IsOpen S) (hda : DifferentiableOn ℝ a S) (hdδ : DifferentiableOn ℝ δ S)
+    (hdδ' : DifferentiableOn ℝ (∂ₜ δ) S) (hu : ∀ s ∈ S, ∂ₜ u s = 1 / (a s ^ 2 * δ s ^ 2))
+    (ha : ∀ s ∈ S, a s ≠ 0) (hδ : ∀ s ∈ S, δ s ≠ 0) {t : Time} (ht : t ∈ S)
+    (h : GrowthEquation a δ ρ G t) : GrowthEquation a (fun s => δ s * u s) ρ G t := by
+  have hdu : DifferentiableOn ℝ u S := by
+    intro s hs
+    refine DifferentiableAt.differentiableWithinAt ?_
+    by_contra hn
+    have h0 := hu s hs
+    rw [Time.deriv_eq, fderiv_zero_of_not_differentiableAt hn, zero_apply]
+      at h0
+    exact one_div_ne_zero (mul_ne_zero (pow_ne_zero 2 (ha s hs)) (pow_ne_zero 2 (hδ s hs)))
+      h0.symm
+  obtain ⟨τ⟩ := t
+  have hfirst : ∀ s ∈ S, ∂ₜ (fun s => δ s * u s) s = ∂ₜ δ s * u s + (a s ^ 2 * δ s)⁻¹ := by
+    intro s hs
+    have hD := hasDerivAt_mk_of_differentiableAt (hdδ.differentiableAt (hS.mem_nhds hs))
+    have hU := hasDerivAt_mk_of_differentiableAt (hdu.differentiableAt (hS.mem_nhds hs))
+    rw [deriv_eq_of_hasDerivAt (hD.mul hU), hu s hs]
+    have := ha s hs
+    have := hδ s hs
+    field_simp
+  have heq : ∂ₜ (fun s => δ s * u s) =ᶠ[nhds ⟨τ⟩]
+      fun s => ∂ₜ δ s * u s + (a s ^ 2 * δ s)⁻¹ := by
+    filter_upwards [hS.mem_nhds ht] with s hs
+    exact hfirst s hs
+  have hA := hasDerivAt_mk_of_differentiableAt (hda.differentiableAt (hS.mem_nhds ht))
+  have hD := hasDerivAt_mk_of_differentiableAt (hdδ.differentiableAt (hS.mem_nhds ht))
+  have hD' := hasDerivAt_mk_of_differentiableAt (hdδ'.differentiableAt (hS.mem_nhds ht))
+  have hU := hasDerivAt_mk_of_differentiableAt (hdu.differentiableAt (hS.mem_nhds ht))
+  have hat := ha ⟨τ⟩ ht
+  have hδt := hδ ⟨τ⟩ ht
+  have hG := (hD'.mul hU).add ((hA.pow 2).mul hD |>.inv (mul_ne_zero (pow_ne_zero 2 hat) hδt))
+  have hdd : ∂ₜ (∂ₜ (fun s => δ s * u s)) ⟨τ⟩ = ∂ₜ (∂ₜ δ) ⟨τ⟩ * u ⟨τ⟩
+      - 2 * ∂ₜ a ⟨τ⟩ / (a ⟨τ⟩ ^ 3 * δ ⟨τ⟩) := by
+    rw [Time.deriv_eq, Filter.EventuallyEq.fderiv_eq heq, ← Time.deriv_eq]
+    refine deriv_eq_of_hasDerivAt ?_
+    convert hG using 1
+    rw [hu ⟨τ⟩ ht]
+    simp only [Pi.pow_apply, Pi.mul_apply]
+    field_simp
+    ring
+  unfold GrowthEquation at h ⊢
+  rw [hdd, hfirst ⟨τ⟩ ht, ← mul_assoc, ← h]
+  unfold hubbleConstant
+  field_simp
+  ring
+
+/-- With dust and a cosmological constant, on an open set `S` of times of the model on which
+  `H ≠ 0`: if `u̇ = 1 / (a H)²`, then `H u` solves the linear growth equation. Taking
+  `u = ∫ dt / (a H)²` from the Big Bang, this is the growing mode `D = H ∫ dt / (a H)²`; other
+  choices of `u` add a multiple of the solution `H`. -/
+lemma growthEquation_hubbleConstant_mul {U : FLRW} {F : CosmicFluid} {Λ G : ℝ}
+    {c : SpeedOfLight} (h : U.FriedmannSolution F Λ G c) (hp : F.p = fun _ => 0) (hG : G ≠ 0)
+    (hdρ : DifferentiableOn ℝ F.ρ U.I) {u : Time → ℝ} {S : Set Time} (hS : IsOpen S)
+    (hSI : S ⊆ U.I) (hH : ∀ s ∈ S, hubbleConstant U.a s ≠ 0)
+    (hu : ∀ s ∈ S, ∂ₜ u s = 1 / (U.a s ^ 2 * hubbleConstant U.a s ^ 2)) {t : Time}
+    (ht : t ∈ S) : GrowthEquation U.a (fun s => hubbleConstant U.a s * u s) F.ρ G t := by
+  have hdH : DifferentiableOn ℝ (fun s => ∂ₜ U.a s / U.a s) U.I := by
+    simp only [div_eq_mul_inv]
+    exact U.differentiableOn_deriv_a.mul (U.differentiableOn_a.inv fun s hs => U.a_ne_zero hs)
+  have hdH' : DifferentiableOn ℝ (∂ₜ (hubbleConstant U.a)) U.I := by
+    have hg : DifferentiableOn ℝ (fun s => -(4 * π * G * F.ρ s) +
+        U.geometry.curvature * (c : ℝ) ^ 2 / U.a s ^ 2) U.I := by
+      have hinv : DifferentiableOn ℝ (fun s => (U.a s ^ 2)⁻¹) U.I :=
+        (U.differentiableOn_a.pow 2).inv (fun s hs => pow_ne_zero 2 (U.a_ne_zero hs))
+      simp only [div_eq_mul_inv]
+      exact (hdρ.const_mul _).neg.add (hinv.const_mul (U.geometry.curvature * (c : ℝ) ^ 2))
+    exact hg.congr (fun s hs => by
+      rw [deriv_hubbleConstant_of_friedmannSolution h hs, hp, zero_div, add_zero])
+  exact growthEquation_mul_of_deriv_eq hS (U.differentiableOn_a.mono hSI) (hdH.mono hSI)
+    (hdH'.mono hSI) hu (fun s hs => U.a_ne_zero (hSI hs)) hH ht
+    (growthEquation_hubbleConstant h hp hG hdρ (hSI ht))
 
 TODO "Derive the Mészáros equation `MeszarosEquation` from `GrowthEquation` by changing variable
   from the time `t` to `y = a / a_eq`, using the first-order Friedmann equation for a flat universe
