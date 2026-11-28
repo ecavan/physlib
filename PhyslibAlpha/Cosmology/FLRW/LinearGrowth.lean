@@ -42,6 +42,8 @@ exponentially, and at late times only the growing mode survives.
   growing mode.
 - `MeszarosEquation`, `meszarosEquation_growingMode`: in a universe of matter and radiation, the
   matter density contrast as a function of `y = a / a_eq` has the growing mode `δ ∝ 1 + 3y/2`.
+- `growthEquation_iff_meszarosEquation`: the Mészáros equation is the linear growth equation
+  written in the variable `y`.
 
 ## iii. Table of contents
 
@@ -140,9 +142,8 @@ barely grows, and between `y = 0` and equality it grows only by a factor `5/2`. 
 Mészáros effect. Well after equality (`y ≫ 1`), `δ ∝ y ∝ a` as in the Einstein-de Sitter
 universe.
 
-Here the Mészáros equation is stated directly in the variable `y`. Its derivation from
-`GrowthEquation`, by changing variable from `t` to `y` using the Friedmann equation for matter and
-radiation, is not yet formalized.
+The Mészáros equation follows from `GrowthEquation` by changing variable from `t` to `y`, using
+`ẏ = H y`, `ÿ = (ä / a) y` and the two Friedmann equations for matter and radiation.
 
 -/
 
@@ -163,6 +164,82 @@ lemma meszarosEquation_growingMode {y : ℝ} (hy : 0 < y) :
   beta_reduce
   field_simp
   ring
+
+/-- The chain rule for a function `D` of `y = a / a_eq`: the time derivative of `D(a(t) / a_eq)`
+  is `D'(y) ȧ / a_eq`. -/
+lemma deriv_comp_scaleFactor_div {U : FLRW} {D : ℝ → ℝ} {aeq : ℝ} (haeq : 0 < aeq)
+    (hD : DifferentiableOn ℝ D (Set.Ioi 0)) {t : Time} (ht : t ∈ U.I) :
+    ∂ₜ (fun s => D (U.a s / aeq)) t = deriv D (U.a t / aeq) * (∂ₜ U.a t / aeq) :=
+  deriv_eq_of_hasDerivAt <|
+    (hD.differentiableAt (Ioi_mem_nhds (div_pos (U.a_pos t ht) haeq))).hasDerivAt.comp
+      t.val ((hasDerivAt_mk_of_differentiableAt (U.differentiableAt_a ht)).div_const aeq)
+
+/-- The chain rule for a function `D` of `y = a / a_eq`: the second time derivative of
+  `D(a(t) / a_eq)` is `D''(y) (ȧ / a_eq)² + D'(y) ä / a_eq`. -/
+lemma deriv_deriv_comp_scaleFactor_div {U : FLRW} {D : ℝ → ℝ} {aeq : ℝ} (haeq : 0 < aeq)
+    (hD : DifferentiableOn ℝ D (Set.Ioi 0)) (hD' : DifferentiableOn ℝ (deriv D) (Set.Ioi 0))
+    {t : Time} (ht : t ∈ U.I) :
+    ∂ₜ (∂ₜ (fun s => D (U.a s / aeq))) t = deriv (deriv D) (U.a t / aeq) *
+      (∂ₜ U.a t / aeq) ^ 2 + deriv D (U.a t / aeq) * (∂ₜ (∂ₜ U.a) t / aeq) := by
+  have heq : ∂ₜ (fun s => D (U.a s / aeq)) =ᶠ[nhds t]
+      fun s => deriv D (U.a s / aeq) * (∂ₜ U.a s / aeq) := by
+    filter_upwards [U.isOpen_I.mem_nhds ht] with s hs using deriv_comp_scaleFactor_div haeq hD hs
+  rw [Time.deriv_eq, heq.fderiv_eq, ← Time.deriv_eq]
+  have hA := (hasDerivAt_mk_of_differentiableAt (U.differentiableAt_a ht)).div_const aeq
+  have hV := (hasDerivAt_mk_of_differentiableAt (U.differentiableAt_deriv_a ht)).div_const aeq
+  have hy := div_pos (U.a_pos t ht) haeq
+  obtain ⟨τ⟩ := t
+  have hD2 : HasDerivAt (deriv D) (deriv (deriv D) (U.a ⟨τ⟩ / aeq)) (U.a ⟨τ⟩ / aeq) :=
+    (hD'.differentiableAt (Ioi_mem_nhds hy)).hasDerivAt
+  have hd := (hD2.comp τ hA).mul hV
+  exact deriv_eq_of_hasDerivAt (hd.congr_deriv (by simp only [Function.comp_apply]; ring))
+
+/-- In a flat FLRW universe of matter and radiation, with no cosmological constant, the growth
+  equation for the density contrast `δ(t) = D(a(t) / a_eq)` is equivalent to the Mészáros
+  equation for `D` at `y = a / a_eq`. Here `a_eq` is the scale factor at matter-radiation
+  equality, where matter and radiation both have density `ρ_eq`, so that the matter density is
+  `ρ_eq y⁻³` and the radiation density is `ρ_eq y⁻⁴`, with pressure `ρ_eq y⁻⁴ c² / 3`. -/
+lemma growthEquation_iff_meszarosEquation {U : FLRW} {F : CosmicFluid} {G aeq ρe : ℝ}
+    {c : SpeedOfLight} {ρ : Time → ℝ} {D : ℝ → ℝ} (h : U.FriedmannSolution F 0 G c)
+    (hk : U.geometry.curvature = 0) (haeq : 0 < aeq) (hGρ : 0 < G * ρe)
+    (hD : DifferentiableOn ℝ D (Set.Ioi 0)) (hD' : DifferentiableOn ℝ (deriv D) (Set.Ioi 0))
+    {t : Time} (ht : t ∈ U.I)
+    (hF : F.ρ t = ρe * ((aeq / U.a t) ^ 3 + (aeq / U.a t) ^ 4))
+    (hp : F.p t = ρe * (aeq / U.a t) ^ 4 * (c : ℝ) ^ 2 / 3)
+    (hρ : ρ t = ρe * (aeq / U.a t) ^ 3) :
+    GrowthEquation U.a (fun s => D (U.a s / aeq)) ρ G t ↔ MeszarosEquation D (U.a t / aeq) := by
+  have h1 := h.firstOrder t ht
+  have h2 := h.secondOrder t ht
+  unfold FirstOrderFriedmann at h1
+  unfold SecondOrderFriedmann at h2
+  rw [hk, hF] at h1
+  rw [hF, hp] at h2
+  have hy0 := div_pos (U.a_pos t ht) haeq
+  unfold GrowthEquation MeszarosEquation hubbleConstant
+  rw [deriv_deriv_comp_scaleFactor_div haeq hD hD' ht, deriv_comp_scaleFactor_div haeq hD ht, hρ]
+  set V := ∂ₜ U.a t
+  set W := ∂ₜ (∂ₜ U.a) t
+  set y := U.a t / aeq with hy_def
+  have hA : U.a t = aeq * y := by rw [hy_def]; field_simp
+  rw [hA] at h1 h2 ⊢
+  have hV : V ^ 2 = aeq ^ 2 * (8 * π * G * ρe / 3) * (1 + y) / y ^ 2 := by
+    field_simp at h1 ⊢
+    linear_combination h1
+  have hW : W = -(4 * π * G * ρe / 3) * aeq * (y + 2) / y ^ 3 := by
+    have hc := c.pos.ne'
+    field_simp at h2 ⊢
+    linear_combination h2
+  have hK : 0 < 8 * π * (G * ρe) / 3 * (1 + y) / y ^ 2 := by positivity
+  have key : deriv (deriv D) y * (V / aeq) ^ 2 + deriv D y * (W / aeq) +
+      2 * (V / (aeq * y)) * (deriv D y * (V / aeq)) - 4 * π * G * (ρe * (aeq / (aeq * y)) ^ 3) * D y
+      = 8 * π * (G * ρe) / 3 * (1 + y) / y ^ 2 * (deriv (deriv D) y +
+        (2 + 3 * y) / (2 * y * (1 + y)) * deriv D y - 3 / (2 * y * (1 + y)) * D y) := by
+    rw [show (V / aeq) ^ 2 = V ^ 2 / aeq ^ 2 by ring,
+      show 2 * (V / (aeq * y)) * (deriv D y * (V / aeq)) = 2 * deriv D y * V ^ 2 / (aeq ^ 2 * y)
+        by ring, hV, hW]
+    field_simp
+    ring
+  rw [← sub_eq_zero, key, mul_eq_zero, or_iff_right hK.ne']
 
 /-!
 
@@ -324,9 +401,5 @@ lemma growthEquation_hubbleConstant_mul {U : FLRW} {F : CosmicFluid} {Λ G : ℝ
   exact growthEquation_mul_of_deriv_eq hS (U.differentiableOn_a.mono hSI) (hdH.mono hSI)
     (hdH'.mono hSI) hu (fun s hs => U.a_ne_zero (hSI hs)) hH ht
     (growthEquation_hubbleConstant h hp hG hdρ (hSI ht))
-
-TODO "Derive the Mészáros equation `MeszarosEquation` from `GrowthEquation` by changing variable
-  from the time `t` to `y = a / a_eq`, using the first-order Friedmann equation for a flat universe
-  of matter and radiation."
 
 end Cosmology.FLRW.LinearGrowth
