@@ -6,6 +6,7 @@ Authors: Philippe Kevorkian, Jinzheng Li
 module
 
 public import Physlib.Cosmology.FLRW.DensityParameters
+public import Physlib.Cosmology.FLRW.MatterContent
 /-!
 
 # The reduced Hubble function of the standard cosmological model
@@ -30,6 +31,8 @@ radiation and matter at `a_eq = Ω_r / Ω_m`, matter and cosmological constant a
   equation `H² = H₀² (Ω_Λ + Ω_m x⁻³ + Ω_r x⁻⁴ + Ω_K x⁻²)` with `x = a / a₀`.
 - `FLRW.FriedmannSolution.sq_hubbleConstant_eq_mul_densityParameters_add`: the same with a further
   fluid, such as dark energy, whose density has diluted by a factor `g`, adding the term `Ω_x g`.
+- `FLRW.FriedmannSolution.sq_hubbleConstant_eq_mul_densityParameters_cpl`: the case of
+  Chevallier-Polarski-Linder dark energy, `Ω_de x^(-3(1 + w₀ + wₐ)) exp(3 wₐ (x - 1))`.
 - `FLRW.FriedmannSolution.sq_hubbleConstant_eq_reducedHubble`,
   `FLRW.FriedmannSolution.hubbleConstant_eq_reducedHubble`: `H² = H₀² E(a / a₀)²` and
   `H = H₀ E(a / a₀)`.
@@ -207,5 +210,30 @@ lemma hubbleConstant_eq_reducedHubble (h : U.FriedmannSolution F Λ G c)
       (U.densityParameter Fr G t₀) (U.curvatureDensityParameter c t₀) (U.a t / U.a t₀) :=
     Real.sqrt_nonneg _
   exact (pow_left_inj₀ hH (mul_nonneg hH₀.le hE) two_ne_zero).mp key
+
+/-- The normalised Friedmann equation with a dark-energy fluid `F_de` obeying the
+  Chevallier-Polarski-Linder equation of state `w = w₀ + wₐ (1 - a / a(t₀))` on the interval of
+  the model:
+  `H² = H₀² (Ω_Λ + Ω_m x⁻³ + Ω_r x⁻⁴ + Ω_K x⁻² + Ω_de x^(-3(1 + w₀ + wₐ)) exp(3 wₐ (x - 1)))`
+  with `x = a(t) / a(t₀)`, under the hypotheses of `sq_hubbleConstant_eq_mul_densityParameters`
+  for matter and radiation. The dark-energy term follows from its continuity equation through
+  `density_eq_cpl`. -/
+lemma sq_hubbleConstant_eq_mul_densityParameters_cpl {Fde : CosmicFluid} {w₀ wₐ : ℝ}
+    (h : U.FriedmannSolution F Λ G c) (hρ : ∀ s, F.ρ s = Fm.ρ s + Fr.ρ s + Fde.ρ s)
+    {t t₀ : Time} (ht : t ∈ U.I) (ht₀ : t₀ ∈ U.I) (hH₀ : hubbleConstant U.a t₀ ≠ 0)
+    (hm : Fm.ρ t = Fm.ρ t₀ * (U.a t₀ / U.a t) ^ 3) (hr : Fr.ρ t = Fr.ρ t₀ * (U.a t₀ / U.a t) ^ 4)
+    (hdρ : DifferentiableOn ℝ Fde.ρ U.I) (hp : Fde.EquationOfState (cplEoS w₀ wₐ (U.a t₀) U.a) c)
+    (hC : ∀ s ∈ U.I, ContinuityEquation U.a Fde.ρ Fde.p c s) :
+    hubbleConstant U.a t ^ 2 = hubbleConstant U.a t₀ ^ 2
+      * (U.lambdaDensityParameter Λ c t₀ + U.densityParameter Fm G t₀ * (U.a t / U.a t₀) ^ (-3 : ℝ)
+        + U.densityParameter Fr G t₀ * (U.a t / U.a t₀) ^ (-4 : ℝ)
+        + U.curvatureDensityParameter c t₀ * (U.a t / U.a t₀) ^ (-2 : ℝ)
+        + U.densityParameter Fde G t₀ * ((U.a t / U.a t₀) ^ (-(3 * (1 + w₀ + wₐ))) *
+          exp (3 * wₐ * (U.a t / U.a t₀ - 1)))) := by
+  refine h.sq_hubbleConstant_eq_mul_densityParameters_add hρ ht ht₀ hH₀ hm hr ?_
+  rw [density_eq_cpl U.isOpen_I U.isPreconnected_I U.differentiableOn_a hdρ U.a_pos
+    hp hC ht ht₀, mul_assoc]
+  congr 3
+  field_simp [(U.a_pos t₀ ht₀).ne']
 
 end Cosmology.FLRW.FriedmannSolution

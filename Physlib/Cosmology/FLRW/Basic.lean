@@ -189,6 +189,18 @@ lemma differentiableAt_a {t : Time} (ht : t ∈ U.I) : DifferentiableAt ℝ U.a 
 lemma differentiableAt_deriv_a {t : Time} (ht : t ∈ U.I) : DifferentiableAt ℝ (∂ₜ U.a) t :=
   U.differentiableOn_deriv_a.differentiableAt (U.isOpen_I.mem_nhds ht)
 
+/-- The interval of cosmic time of an FLRW model is preconnected. -/
+lemma isPreconnected_I : IsPreconnected U.I := by
+  have hI : U.I = toRealCLE.symm '' (toRealCLE '' U.I) := by
+    rw [Set.image_image]
+    simp
+  rw [hI]
+  refine IsPreconnected.image ?_ _ toRealCLE.symm.continuous.continuousOn
+  refine Set.OrdConnected.isPreconnected ⟨?_⟩
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ z hz
+  exact ⟨⟨z⟩, U.ordConnected_I.out hx hy
+    ⟨(Time.le_def x ⟨z⟩).mpr hz.1, (Time.le_def ⟨z⟩ y).mpr hz.2⟩, rfl⟩
+
 end
 
 /-!

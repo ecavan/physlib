@@ -96,7 +96,8 @@ E(x)² = Ω_Λ + Ω_m x⁻³ + Ω_r x⁻⁴ + Ω_K x⁻², with H = H₀ E(a / a
 equations whose cosmic fluid is made of matter and radiation obeying their scaling laws between two
 times of its interval, and with radiation–matter and matter–Λ equality scale factors. A further
 fluid, such as dark energy, whose density has diluted by a factor g between the two times adds
-the term Ω_x g to E(x)². [15] The age
+the term Ω_x g to E(x)², which is Ω_de x^(−3(1+w₀+wₐ)) exp(3 wₐ (x − 1)) for
+Chevallier–Polarski–Linder dark energy. [15] The age
 of the universe is t₀ = H₀⁻¹ ∫₀¹ dx / (x E(x)). [16]
 
 ### Energy conditions and acceleration
@@ -171,6 +172,7 @@ the integral χ = c ∫ dz / H(z) in the redshift for a(t₀) = 1. [TODO]
 15. Physlib/Cosmology/FLRW/ReducedHubble.lean — `reducedHubble`,
    `FLRW.FriedmannSolution.sq_hubbleConstant_eq_mul_densityParameters`,
    `FLRW.FriedmannSolution.sq_hubbleConstant_eq_mul_densityParameters_add`,
+   `FLRW.FriedmannSolution.sq_hubbleConstant_eq_mul_densityParameters_cpl`,
    `FLRW.FriedmannSolution.sq_hubbleConstant_eq_reducedHubble`,
    `FLRW.FriedmannSolution.hubbleConstant_eq_reducedHubble`,
    `equalityScaleFactorRadiationMatter`, `equalityScaleFactorMatterLambda`
@@ -192,7 +194,8 @@ the integral χ = c ∫ dz / H(z) in the redshift for a(t₀) = 1. [TODO]
    `FLRW.FriedmannSolution.decelerationParameter_lambdaCDM`
 22. Physlib/Cosmology/FLRW/Basic.lean — `FLRW.mk_mem_I_of_mem_Icc`,
    `FLRW.continuousOn_deriv_scaleFactor_mk`, `FLRW.scaleFactor_le_tangent`,
-   `FLRW.lt_of_mem_I_of_decelerating`, `FLRW.bddBelow_I_of_decelerating`
+   `FLRW.lt_of_mem_I_of_decelerating`, `FLRW.bddBelow_I_of_decelerating`,
+   `FLRW.isPreconnected_I`
 23. Physlib/Cosmology/FLRW/FriedmannSolution.lean — `FLRW.FriedmannSolution.deriv_scaleFactor_ne_zero`,
    `FLRW.FriedmannSolution.deriv_scaleFactor_pos`,
    `FLRW.FriedmannSolution.deriv_deriv_scaleFactor_nonpos`, `FLRW.FriedmannSolution.lt_of_mem_I`,
