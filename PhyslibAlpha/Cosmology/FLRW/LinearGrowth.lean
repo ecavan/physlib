@@ -35,11 +35,11 @@ exponentially, and at late times only the growing mode survives.
 - `deriv_hubbleConstant_of_friedmannSolution`: `Ḣ = -4 π G (ρ + p / c²) + k c² / a²`.
 - `growthEquation_hubbleConstant`: with dust and a cosmological constant, the Hubble parameter
   `H` solves the growth equation; in the matter era it is the decaying mode.
-- `growthEquation_mul_of_deriv_eq`: reduction of order, a second solution `δ u` with
+- `growthEquation_reductionOfOrder`: reduction of order, a second solution `δ u` with
   `u̇ = 1 / (a² δ²)`.
 - `growthEquation_hubbleConstant_mul`: with dust and a cosmological constant, `H u` with
-  `u̇ = 1 / (a H)²` solves the growth equation; with `u = ∫ dt / (a H)²` from the Big Bang it is the
-  growing mode.
+  `u̇ = 1 / (a H)²` solves the growth equation. This is the form of Heath's growing mode; that it
+  grows is not proved here.
 - `MeszarosEquation`, `meszarosEquation_growingMode`: in a universe of matter and radiation, the
   matter density contrast as a function of `y = a / a_eq` has the growing mode `δ ∝ 1 + 3y/2`.
 - `growthEquation_iff_meszarosEquation`: the Mészáros equation is the linear growth equation
@@ -319,15 +319,15 @@ lemma growthEquation_hubbleConstant {U : FLRW} {F : CosmicFluid} {Λ G : ℝ} {c
 Given one solution `δ₁` of the linear growth equation, a second one is `δ₁ u`, where
 `u̇ = 1 / (a² δ₁²)`. With dust and a cosmological constant, taking `δ₁ = H` from section D gives
 `D = H u` with `u̇ = 1 / (a H)²`. Since `u` is fixed only up to a constant, `D` is fixed only up to
-adding a multiple of `H`; taking `u = ∫ dt / (a H)²` from the Big Bang gives the growing mode,
-the standard closed form of Heath for the linear growth of structure in these universes.
+adding a multiple of `H`. Taking `u = ∫ dt / (a H)²` from the Big Bang gives Heath's closed form
+for the growing mode in these universes; here only the fact that `H u` is a solution is proved.
 
 -/
 
-/-- Reduction of order for the linear growth equation: on an open set `S` of times on which `a`
-  and the solution `δ` are nonzero, if `u̇ = 1 / (a² δ²)` then `δ u` solves the growth equation
-  at any time `t ∈ S` at which `δ` does. -/
-lemma growthEquation_mul_of_deriv_eq {a δ ρ u : Time → ℝ} {G : ℝ} {S : Set Time}
+/-- Reduction of order: one solution `δ` of the linear growth equation gives a second one `δ u`,
+  where the function of time `u` has `u̇ = 1 / (a² δ²)`. This holds on an open set `S` of times
+  on which the scale factor `a` and `δ` are nonzero. -/
+lemma growthEquation_reductionOfOrder {a δ ρ u : Time → ℝ} {G : ℝ} {S : Set Time}
     (hS : IsOpen S) (hda : DifferentiableOn ℝ a S) (hdδ : DifferentiableOn ℝ δ S)
     (hdδ' : DifferentiableOn ℝ (∂ₜ δ) S) (hu : ∀ s ∈ S, ∂ₜ u s = 1 / (a s ^ 2 * δ s ^ 2))
     (ha : ∀ s ∈ S, a s ≠ 0) (hδ : ∀ s ∈ S, δ s ≠ 0) {t : Time} (ht : t ∈ S)
@@ -376,10 +376,10 @@ lemma growthEquation_mul_of_deriv_eq {a δ ρ u : Time → ℝ} {G : ℝ} {S : S
   field_simp
   ring
 
-/-- With dust and a cosmological constant, on an open set `S` of times of the model on which
-  `H ≠ 0`: if `u̇ = 1 / (a H)²`, then `H u` solves the linear growth equation. Taking
-  `u = ∫ dt / (a H)²` from the Big Bang, this is the growing mode `D = H ∫ dt / (a H)²`; other
-  choices of `u` add a multiple of the solution `H`. -/
+/-- The second mode from the Hubble parameter: with dust and a cosmological constant, if the
+  function of time `u` has `u̇ = 1 / (a H)²`, then `H u` solves the linear growth equation, on an
+  open set `S` of times where `H ≠ 0`. With `u = ∫ dt / (a H)²` from the Big Bang this is Heath's
+  growing mode `D = H ∫ dt / (a H)²`; other choices of `u` add a multiple of the solution `H`. -/
 lemma growthEquation_hubbleConstant_mul {U : FLRW} {F : CosmicFluid} {Λ G : ℝ}
     {c : SpeedOfLight} (h : U.FriedmannSolution F Λ G c) (hp : F.p = fun _ => 0) (hG : G ≠ 0)
     (hdρ : DifferentiableOn ℝ F.ρ U.I) {u : Time → ℝ} {S : Set Time} (hS : IsOpen S)
@@ -398,7 +398,7 @@ lemma growthEquation_hubbleConstant_mul {U : FLRW} {F : CosmicFluid} {Λ G : ℝ
       exact (hdρ.const_mul _).neg.add (hinv.const_mul (U.geometry.curvature * (c : ℝ) ^ 2))
     exact hg.congr (fun s hs => by
       rw [deriv_hubbleConstant_of_friedmannSolution h hs, hp, zero_div, add_zero])
-  exact growthEquation_mul_of_deriv_eq hS (U.differentiableOn_a.mono hSI) (hdH.mono hSI)
+  exact growthEquation_reductionOfOrder hS (U.differentiableOn_a.mono hSI) (hdH.mono hSI)
     (hdH'.mono hSI) hu (fun s hs => U.a_ne_zero (hSI hs)) hH ht
     (growthEquation_hubbleConstant h hp hG hdρ (hSI ht))
 
